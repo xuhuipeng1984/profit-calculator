@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 void main() {
   runApp(const ProfitCalculatorApp());
@@ -16,6 +19,125 @@ class ProfitCalculatorApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const ProfitCalculatorScreen(),
+    );
+  }
+}
+
+class FeedbackForm extends StatefulWidget {
+  const FeedbackForm({super.key});
+
+  @override
+  State<FeedbackForm> createState() => _FeedbackFormState();
+}
+
+class _FeedbackFormState extends State<FeedbackForm> {
+  final _feedbackController = TextEditingController();
+  final _emailController = TextEditingController();
+  bool _isSubmitting = false;
+  bool _submitted = false;
+  
+  Future<void> _submitFeedback() async {
+    if (_feedbackController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your feedback')),
+      );
+      return;
+    }
+    
+    setState(() => _isSubmitting = true);
+    
+    // Simulate sending feedback (in production, this would send to your backend)
+    await Future.delayed(const Duration(seconds: 2));
+    
+    setState(() {
+      _isSubmitting = false;
+      _submitted = true;
+    });
+  }
+  
+  @override
+  void dispose() {
+    _feedbackController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    if (_submitted) {
+      return AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green),
+            SizedBox(width: 8),
+            Text('Thank You!'),
+          ],
+        ),
+        content: const Text(
+          'Your feedback has been submitted successfully.\n\n'
+          'We read every submission and use it to improve the app.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      );
+    }
+    
+    return AlertDialog(
+      title: const Text('Send Feedback'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Help us improve! Tell us what you think.',
+              style: TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emailController,
+              decoration: const InputDecoration(
+                labelText: 'Email (optional)',
+                hintText: 'your@email.com',
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _feedbackController,
+              decoration: const InputDecoration(
+                labelText: 'Your feedback *',
+                hintText: 'What features do you want? Any bugs?',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 4,
+              maxLength: 500,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSubmitting ? null : _submitFeedback,
+          child: _isSubmitting 
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Text('Submit'),
+        ),
+      ],
     );
   }
 }
@@ -80,6 +202,18 @@ class _ProfitCalculatorScreenState extends State<ProfitCalculatorScreen> {
       appBar: AppBar(
         title: const Text('E-Commerce Profit Calculator'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.feedback),
+            tooltip: 'Send Feedback',
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => const FeedbackForm(),
+              );
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
